@@ -648,16 +648,16 @@ static void PaintMainWindow(MainWndContext* ctx, HDC hdc, const RECT& clientRc) 
         AddHit(ctx, {(LONG)goalRc.X, (LONG)goalRc.Y, (LONG)(goalRc.X + goalRc.Width), (LONG)(goalRc.Y + goalRc.Height)}, HIT_TAB_GOAL);
 
         // Ball Pill
-        RectF ballBtnRc((float)(w - 92), 16.0f, 74.0f, 34.0f);
+        RectF ballBtnRc((float)(w - 84), 16.0f, 66.0f, 34.0f);
         bool ballHover = (ctx->hoverHitId == HIT_BALL_TOGGLE);
         FillRoundRect(g, ballBtnRc, 17.0f, ballHover ? pal.cardHover : pal.card);
         SolidBrush dotBr(s.ballVisible ? pal.iosGreen : pal.muted);
-        g.FillEllipse(&dotBr, ballBtnRc.X + 12.0f, ballBtnRc.Y + 13.0f, 8.0f, 8.0f);
+        g.FillEllipse(&dotBr, ballBtnRc.X + 14.0f, ballBtnRc.Y + 13.0f, 8.0f, 8.0f);
         StringFormat bFmt;
         bFmt.SetAlignment(StringAlignmentNear);
         bFmt.SetLineAlignment(StringAlignmentCenter);
         SolidBrush btBr(pal.text);
-        g.DrawString(L"Ball", -1, &subBoldFont, RectF(ballBtnRc.X + 26.0f, ballBtnRc.Y, 42.0f, 34.0f), &bFmt, &btBr);
+        g.DrawString(L"Ball", -1, &subBoldFont, RectF(ballBtnRc.X + 29.0f, ballBtnRc.Y, 32.0f, 34.0f), &bFmt, &btBr);
         AddHit(ctx, {(LONG)ballBtnRc.X, (LONG)ballBtnRc.Y, (LONG)(ballBtnRc.X + ballBtnRc.Width), (LONG)(ballBtnRc.Y + ballBtnRc.Height)}, HIT_BALL_TOGGLE);
 
         // Goal Card
