@@ -112,7 +112,7 @@ void TriggerGitSyncAsync(HWND notifyHwnd, const std::wstring& filePath, bool pus
         }
 
         if (pushChanges) {
-            bool pushStarted = RunGitCommand(repoRoot, L"push", exitCode);
+            bool pushStarted = RunGitCommand(repoRoot, L"-c push.default=upstream push", exitCode);
             if (!pushStarted || exitCode != 0) {
                 res->success = false;
                 res->statusText = L"Git push failed";

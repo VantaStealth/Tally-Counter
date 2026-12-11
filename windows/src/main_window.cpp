@@ -584,7 +584,7 @@ static void PaintMainWindow(MainWndContext* ctx, HDC hdc, const RECT& clientRc) 
     ctx->hitZones.clear();
     const auto& s = ctx->state->settings;
     ThemePalette pal = GetPalette(s.theme);
-    Color accentCol = GdiCol(s.ringColor);
+    Color accentCol(255, 0, 122, 255);
 
     HDC memDc = CreateCompatibleDC(hdc);
     HBITMAP memBmp = CreateCompatibleBitmap(hdc, w, h);
@@ -594,7 +594,16 @@ static void PaintMainWindow(MainWndContext* ctx, HDC hdc, const RECT& clientRc) 
     g.SetSmoothingMode(SmoothingModeAntiAlias);
     g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
 
-    g.Clear(pal.bg);
+    if (s.theme == ThemeMode::Amoled) {
+        g.Clear(pal.bg);
+    } else {
+        Color bgTop(255,
+                    (BYTE)std::min(255, (int)pal.bg.GetR() + 6),
+                    (BYTE)std::min(255, (int)pal.bg.GetG() + 6),
+                    (BYTE)std::min(255, (int)pal.bg.GetB() + 6));
+        LinearGradientBrush bgGradient(PointF(0.0f, 0.0f), PointF(0.0f, (float)h), bgTop, pal.bg);
+        g.FillRectangle(&bgGradient, 0.0f, 0.0f, (float)w, (float)h);
+    }
 
     ReloadBgImage(ctx);
     if (ctx->bgImage && !ctx->inSettings) {
