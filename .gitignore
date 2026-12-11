@@ -1,0 +1,7 @@
+windows/build/
+*.res
+*.obj
+*.o
+*.exe
+*.ini
+prompt.txt
