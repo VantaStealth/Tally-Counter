@@ -31,7 +31,6 @@ enum {
     IDC_EDIT_NEW_GOAL_TARGET
 };
 
-// Hit-test IDs
 enum {
     HIT_NONE = 0,
     HIT_GEAR = 1,
@@ -69,7 +68,6 @@ enum class RowKind {
 
 enum SettingKey {
     SK_NONE = 0,
-    // Looks
     SK_BALL_COLOR,
     SK_RING_COLOR,
     SK_GRAD_COLOR,
@@ -89,7 +87,6 @@ enum SettingKey {
     SK_THEME,
     SK_BG_IMAGE,
     SK_BG_DIM,
-    // Behavior
     SK_STEP_SLIDER,
     SK_STEP_INPUT,
     SK_CLICK_PULSE,
@@ -102,13 +99,11 @@ enum SettingKey {
     SK_SNAP_DIST,
     SK_GLOBAL_HOTKEY,
     SK_HOTKEY_COMBO,
-    // Sounds
     SK_TAP_SOUND,
     SK_CUSTOM_TAP_WAV,
     SK_MILE_50,
     SK_MILE_100,
     SK_CUSTOM_MILE_WAV,
-    // Storage & Sync
     SK_GOALS_PATH,
     SK_ADD_GOAL,
     SK_DEL_RESET_GOAL,
@@ -122,8 +117,8 @@ enum SettingKey {
 struct HitZone {
     RECT rc = {};
     int id = 0;
-    int subAction = 0; // e.g., 0 = primary/left button, 1 = secondary/right button
-    RECT trackRc = {}; // For sliders
+    int subAction = 0;
+    RECT trackRc = {};
 };
 
 struct MainWndContext {
@@ -162,10 +157,12 @@ struct ThemePalette {
     Color bg;
     Color card;
     Color cardHover;
+    Color hairline;
     Color border;
     Color text;
     Color muted;
     Color track;
+    Color iosGreen;
     COLORREF editBgRef;
     COLORREF editTextRef;
     bool isLight;
@@ -179,28 +176,36 @@ static ThemePalette GetPalette(ThemeMode t) {
     switch (t) {
         case ThemeMode::Light:
             return {
-                Color(255, 243, 245, 250), Color(255, 255, 255, 255), Color(255, 248, 250, 255),
-                Color(35, 15, 23, 42), Color(255, 18, 22, 33), Color(255, 100, 110, 130),
-                Color(255, 222, 227, 236), RGB(248, 250, 254), RGB(20, 24, 34), true
+                Color(255, 242, 242, 247), Color(255, 255, 255, 255), Color(255, 247, 247, 250),
+                Color(22, 60, 60, 67), Color(24, 60, 60, 67),
+                Color(255, 17, 17, 20), Color(255, 110, 110, 118),
+                Color(255, 229, 229, 234), Color(255, 52, 199, 89),
+                RGB(229, 229, 234), RGB(17, 17, 20), true
             };
         case ThemeMode::Midnight:
             return {
-                Color(255, 11, 14, 24), Color(255, 19, 24, 39), Color(255, 27, 33, 52),
-                Color(38, 165, 180, 255), Color(255, 242, 245, 252), Color(255, 138, 149, 178),
-                Color(255, 36, 43, 66), RGB(26, 32, 50), RGB(240, 244, 252), false
+                Color(255, 9, 12, 22), Color(255, 20, 25, 42), Color(255, 28, 35, 56),
+                Color(26, 255, 255, 255), Color(32, 160, 180, 255),
+                Color(255, 245, 247, 252), Color(255, 142, 152, 182),
+                Color(255, 36, 44, 68), Color(255, 48, 209, 88),
+                RGB(36, 44, 68), RGB(245, 247, 252), false
             };
         case ThemeMode::Amoled:
             return {
-                Color(255, 0, 0, 0), Color(255, 16, 17, 20), Color(255, 26, 28, 34),
-                Color(40, 255, 255, 255), Color(255, 245, 247, 250), Color(255, 136, 142, 156),
-                Color(255, 34, 36, 44), RGB(22, 24, 30), RGB(245, 247, 250), false
+                Color(255, 0, 0, 0), Color(255, 20, 20, 23), Color(255, 30, 30, 34),
+                Color(28, 255, 255, 255), Color(34, 255, 255, 255),
+                Color(255, 248, 248, 250), Color(255, 142, 142, 147),
+                Color(255, 44, 44, 46), Color(255, 48, 209, 88),
+                RGB(44, 44, 46), RGB(248, 248, 250), false
             };
         case ThemeMode::Dark:
         default:
             return {
-                Color(255, 17, 20, 28), Color(255, 26, 30, 42), Color(255, 34, 40, 56),
-                Color(36, 255, 255, 255), Color(255, 242, 245, 250), Color(255, 144, 154, 174),
-                Color(255, 44, 50, 68), RGB(34, 39, 54), RGB(242, 245, 250), false
+                Color(255, 16, 18, 24), Color(255, 28, 30, 38), Color(255, 36, 39, 49),
+                Color(24, 255, 255, 255), Color(28, 255, 255, 255),
+                Color(255, 245, 246, 250), Color(255, 142, 146, 160),
+                Color(255, 46, 49, 60), Color(255, 48, 209, 88),
+                RGB(46, 49, 60), RGB(245, 246, 250), false
             };
     }
 }
@@ -308,12 +313,14 @@ static void DrawGearVector(Graphics& g, float cx, float cy, float r, Color col) 
     }
 }
 
-static void DrawToggleSwitch(Graphics& g, float x, float y, bool on, Color accent, Color trackOff) {
-    float w = 40.0f, h = 22.0f;
+static void DrawToggleSwitch(Graphics& g, float x, float y, bool on, Color onColor, Color trackOff) {
+    float w = 44.0f, h = 24.0f;
     RectF tr(x, y, w, h);
-    FillRoundRect(g, tr, h * 0.5f, on ? accent : trackOff);
-    float thumbD = 16.0f;
+    FillRoundRect(g, tr, h * 0.5f, on ? onColor : trackOff);
+    float thumbD = 18.0f;
     float tx = on ? (x + w - thumbD - 3.0f) : (x + 3.0f);
+    SolidBrush thumbSh(Color(45, 0, 0, 0));
+    g.FillEllipse(&thumbSh, tx, y + 4.0f, thumbD, thumbD);
     SolidBrush thumbBr(Color(255, 255, 255, 255));
     g.FillEllipse(&thumbBr, tx, y + 3.0f, thumbD, thumbD);
 }
@@ -363,7 +370,7 @@ static std::vector<SettingSpec> GetSettingsForTab(SettingsTab tab) {
                 {RowKind::Slider, SK_STEP_SLIDER, L"Step Size (Quick Slider)", 1, 100},
                 {RowKind::StepInput, SK_STEP_INPUT, L"Exact Custom Step"},
                 {RowKind::Toggle, SK_CLICK_PULSE, L"Click Pulse Halo Animation"},
-                {RowKind::Toggle, SK_ANTI_BOUNCE, L"Anti-Bounce (Ignore Rapid Double-Clicks)"},
+                {RowKind::Toggle, SK_ANTI_BOUNCE, L"Anti-Bounce (Debounce Taps)"},
                 {RowKind::Slider, SK_ANTI_BOUNCE_MS, L"Anti-Bounce Window", 50, 1000},
 
                 {RowKind::Section, 0, L"WINDOW & SNAPPING"},
@@ -404,6 +411,13 @@ static std::vector<SettingSpec> GetSettingsForTab(SettingsTab tab) {
                 {RowKind::ButtonPair, SK_SYNC_NOW, L"Manual Sync"}
             };
     }
+}
+
+static int GetRowHeight(const SettingSpec& sp) {
+    if (sp.kind == RowKind::Section) return 32;
+    if (sp.kind == RowKind::Slider) return 58;
+    if (sp.kind == RowKind::GoalAdder || sp.kind == RowKind::PathBox) return 78;
+    return 46;
 }
 
 static int GetSliderValue(const AppSettings& s, int key) {
@@ -531,11 +545,31 @@ static COLORREF* GetColorPtr(AppSettings& s, int key) {
     }
 }
 
+static void HideEdit(HWND h) {
+    if (h && IsWindowVisible(h)) ShowWindow(h, SW_HIDE);
+}
+
+static void PositionEditIfChanged(HWND parent, HWND h, int x, int y, int w, int hgt) {
+    if (!h) return;
+    RECT cur = {};
+    GetWindowRect(h, &cur);
+    POINT tl = {cur.left, cur.top};
+    ScreenToClient(parent, &tl);
+    int curW = cur.right - cur.left;
+    int curH = cur.bottom - cur.top;
+    if (tl.x != x || tl.y != y || curW != w || curH != hgt) {
+        MoveWindow(h, x, y, w, hgt, TRUE);
+    }
+    if (!IsWindowVisible(h)) {
+        ShowWindow(h, SW_SHOWNOACTIVATE);
+    }
+}
+
 static void HideAllEditControls(MainWndContext* ctx) {
-    ShowWindow(ctx->editStep, SW_HIDE);
-    ShowWindow(ctx->editGoalsPath, SW_HIDE);
-    ShowWindow(ctx->editGoalName, SW_HIDE);
-    ShowWindow(ctx->editGoalTarget, SW_HIDE);
+    HideEdit(ctx->editStep);
+    HideEdit(ctx->editGoalsPath);
+    HideEdit(ctx->editGoalName);
+    HideEdit(ctx->editGoalTarget);
 }
 
 static void AddHit(MainWndContext* ctx, const RECT& rc, int id, int sub = 0, const RECT& track = {}) {
@@ -570,19 +604,18 @@ static void PaintMainWindow(MainWndContext* ctx, HDC hdc, const RECT& clientRc) 
     }
 
     FontFamily ff(L"Segoe UI");
-    Font titleFont(&ff, 15.0f, FontStyleBold, UnitPixel);
+    Font titleFont(&ff, 15.5f, FontStyleBold, UnitPixel);
     Font subBoldFont(&ff, 12.5f, FontStyleBold, UnitPixel);
-    Font bodyFont(&ff, 13.0f, FontStyleRegular, UnitPixel);
+    Font bodyFont(&ff, 13.5f, FontStyleRegular, UnitPixel);
     Font smallFont(&ff, 11.5f, FontStyleRegular, UnitPixel);
-    Font bigCountFont(&ff, 46.0f, FontStyleBold, UnitPixel);
-    Font pctFont(&ff, 15.5f, FontStyleRegular, UnitPixel);
+    Font bigCountFont(&ff, 48.0f, FontStyleBold, UnitPixel);
+    Font pctFont(&ff, 15.0f, FontStyleRegular, UnitPixel);
 
     // --- Header Bar ---
-    RectF gearRc(18.0f, 16.0f, 38.0f, 34.0f);
+    RectF gearRc(18.0f, 16.0f, 36.0f, 34.0f);
     bool gearHover = (ctx->hoverHitId == HIT_GEAR);
-    FillRoundRect(g, gearRc, 10.0f,
-                  ctx->inSettings ? accentCol : (gearHover ? pal.cardHover : pal.card),
-                  pal.border);
+    FillRoundRect(g, gearRc, 17.0f,
+                  ctx->inSettings ? accentCol : (gearHover ? pal.cardHover : pal.card));
     if (ctx->inSettings) {
         StringFormat af;
         af.SetAlignment(StringAlignmentCenter);
@@ -590,20 +623,20 @@ static void PaintMainWindow(MainWndContext* ctx, HDC hdc, const RECT& clientRc) 
         SolidBrush wb(Color(255, 255, 255, 255));
         g.DrawString(L"\x2190", -1, &titleFont, gearRc, &af, &wb);
     } else {
-        DrawGearVector(g, 37.0f, 33.0f, 8.0f, pal.text);
+        DrawGearVector(g, 36.0f, 33.0f, 7.8f, pal.text);
     }
-    AddHit(ctx, {18, 16, 56, 50}, HIT_GEAR);
+    AddHit(ctx, {18, 16, 54, 50}, HIT_GEAR);
 
     if (!ctx->inSettings) {
         HideAllEditControls(ctx);
 
-        // Segmented Pill Switcher: Daily | Goal
-        RectF segBg((float)(w / 2 - 86), 16.0f, 172.0f, 34.0f);
-        FillRoundRect(g, segBg, 17.0f, pal.card, pal.border);
+        // iOS Segmented Control: Daily | Goal
+        RectF segBg((float)(w / 2 - 88), 16.0f, 176.0f, 34.0f);
+        FillRoundRect(g, segBg, 17.0f, pal.card);
 
         bool isDaily = (s.mode == CounterMode::Daily);
-        RectF dailyRc(segBg.X + 3.0f, segBg.Y + 3.0f, 82.0f, 28.0f);
-        RectF goalRc(segBg.X + 87.0f, segBg.Y + 3.0f, 82.0f, 28.0f);
+        RectF dailyRc(segBg.X + 3.0f, segBg.Y + 3.0f, 84.0f, 28.0f);
+        RectF goalRc(segBg.X + 89.0f, segBg.Y + 3.0f, 84.0f, 28.0f);
 
         DrawPillButton(g, subBoldFont, dailyRc, L"Daily",
                        isDaily ? accentCol : Color(0, 0, 0, 0),
@@ -614,35 +647,35 @@ static void PaintMainWindow(MainWndContext* ctx, HDC hdc, const RECT& clientRc) 
         AddHit(ctx, {(LONG)dailyRc.X, (LONG)dailyRc.Y, (LONG)(dailyRc.X + dailyRc.Width), (LONG)(dailyRc.Y + dailyRc.Height)}, HIT_TAB_DAILY);
         AddHit(ctx, {(LONG)goalRc.X, (LONG)goalRc.Y, (LONG)(goalRc.X + goalRc.Width), (LONG)(goalRc.Y + goalRc.Height)}, HIT_TAB_GOAL);
 
-        // Floating Ball Status Pill (top-right)
-        RectF ballBtnRc((float)(w - 94), 16.0f, 76.0f, 34.0f);
+        // Ball Pill
+        RectF ballBtnRc((float)(w - 92), 16.0f, 74.0f, 34.0f);
         bool ballHover = (ctx->hoverHitId == HIT_BALL_TOGGLE);
-        FillRoundRect(g, ballBtnRc, 10.0f, ballHover ? pal.cardHover : pal.card, pal.border);
-        SolidBrush dotBr(s.ballVisible ? Color(255, 52, 211, 153) : pal.muted);
+        FillRoundRect(g, ballBtnRc, 17.0f, ballHover ? pal.cardHover : pal.card);
+        SolidBrush dotBr(s.ballVisible ? pal.iosGreen : pal.muted);
         g.FillEllipse(&dotBr, ballBtnRc.X + 12.0f, ballBtnRc.Y + 13.0f, 8.0f, 8.0f);
         StringFormat bFmt;
         bFmt.SetAlignment(StringAlignmentNear);
         bFmt.SetLineAlignment(StringAlignmentCenter);
         SolidBrush btBr(pal.text);
-        g.DrawString(L"Ball", -1, &subBoldFont, RectF(ballBtnRc.X + 26.0f, ballBtnRc.Y, 44.0f, 34.0f), &bFmt, &btBr);
+        g.DrawString(L"Ball", -1, &subBoldFont, RectF(ballBtnRc.X + 26.0f, ballBtnRc.Y, 42.0f, 34.0f), &bFmt, &btBr);
         AddHit(ctx, {(LONG)ballBtnRc.X, (LONG)ballBtnRc.Y, (LONG)(ballBtnRc.X + ballBtnRc.Width), (LONG)(ballBtnRc.Y + ballBtnRc.Height)}, HIT_BALL_TOGGLE);
 
-        // Goal Card (when in Goal mode)
+        // Goal Card
         if (!isDaily && !ctx->state->goals.empty()) {
             int gidx = std::clamp(s.activeGoalIndex, 0, (int)ctx->state->goals.size() - 1);
             const auto& goal = ctx->state->goals[gidx];
 
-            RectF gCard(28.0f, 68.0f, (float)(w - 56), 46.0f);
-            FillRoundRect(g, gCard, 12.0f, pal.card, pal.border);
+            RectF gCard(26.0f, 68.0f, (float)(w - 52), 48.0f);
+            FillRoundRect(g, gCard, 14.0f, pal.card);
 
-            RectF prevRc(gCard.X + 6.0f, gCard.Y + 7.0f, 32.0f, 32.0f);
-            RectF nextRc(gCard.X + gCard.Width - 38.0f, gCard.Y + 7.0f, 32.0f, 32.0f);
-            DrawPillButton(g, subBoldFont, prevRc, L"<",
+            RectF prevRc(gCard.X + 8.0f, gCard.Y + 8.0f, 32.0f, 32.0f);
+            RectF nextRc(gCard.X + gCard.Width - 40.0f, gCard.Y + 8.0f, 32.0f, 32.0f);
+            DrawPillButton(g, subBoldFont, prevRc, L"\x2039",
                            ctx->hoverHitId == HIT_GOAL_PREV ? pal.track : Color(0, 0, 0, 0),
-                           pal.text, Color(0, 0, 0, 0), 8.0f);
-            DrawPillButton(g, subBoldFont, nextRc, L">",
+                           pal.text, Color(0, 0, 0, 0), 16.0f);
+            DrawPillButton(g, subBoldFont, nextRc, L"\x203A",
                            ctx->hoverHitId == HIT_GOAL_NEXT ? pal.track : Color(0, 0, 0, 0),
-                           pal.text, Color(0, 0, 0, 0), 8.0f);
+                           pal.text, Color(0, 0, 0, 0), 16.0f);
             AddHit(ctx, {(LONG)prevRc.X, (LONG)prevRc.Y, (LONG)(prevRc.X + prevRc.Width), (LONG)(prevRc.Y + prevRc.Height)}, HIT_GOAL_PREV);
             AddHit(ctx, {(LONG)nextRc.X, (LONG)nextRc.Y, (LONG)(nextRc.X + nextRc.Width), (LONG)(nextRc.Y + nextRc.Height)}, HIT_GOAL_NEXT);
 
@@ -652,16 +685,16 @@ static void PaintMainWindow(MainWndContext* ctx, HDC hdc, const RECT& clientRc) 
             SolidBrush tBr(pal.text);
             SolidBrush mBr(pal.muted);
             g.DrawString(TruncateText(goal.name, 26).c_str(), -1, &titleFont,
-                         RectF(gCard.X + 44.0f, gCard.Y + 4.0f, gCard.Width - 88.0f, 22.0f), &cFmt, &tBr);
+                         RectF(gCard.X + 46.0f, gCard.Y + 5.0f, gCard.Width - 92.0f, 22.0f), &cFmt, &tBr);
             std::wstring sub = FormatNumber(goal.count) + L" / " + FormatNumber(goal.target);
             g.DrawString(sub.c_str(), -1, &smallFont,
-                         RectF(gCard.X + 44.0f, gCard.Y + 24.0f, gCard.Width - 88.0f, 18.0f), &cFmt, &mBr);
+                         RectF(gCard.X + 46.0f, gCard.Y + 26.0f, gCard.Width - 92.0f, 18.0f), &cFmt, &mBr);
         }
 
-        // --- Hero Center Dial ---
-        float circleD = 252.0f;
+        // --- Apple Fitness Style Center Dial ---
+        float circleD = 256.0f;
         float cx = w * 0.5f;
-        float cy = 264.0f;
+        float cy = 266.0f;
         RectF circleRc(cx - circleD * 0.5f, cy - circleD * 0.5f, circleD, circleD);
         AddHit(ctx, {(LONG)circleRc.X, (LONG)circleRc.Y, (LONG)(circleRc.X + circleRc.Width), (LONG)(circleRc.Y + circleRc.Height)}, HIT_BIG_CIRCLE);
 
@@ -669,41 +702,39 @@ static void PaintMainWindow(MainWndContext* ctx, HDC hdc, const RECT& clientRc) 
         double ratio = GetCurrentProgressRatio(*ctx->state, cycles);
         COLORREF activeRing = isDaily ? GetCycleRingColor(s.ringColor, cycles) : s.ringColor;
 
-        // Soft ambient halo
-        float haloPad = 18.0f + ctx->dialPulse * 14.0f;
-        BYTE haloAlpha = (BYTE)std::clamp(22 + (ctx->hoverHitId == HIT_BIG_CIRCLE ? 14 : 0) + (int)(ctx->dialPulse * 48.0f), 0, 90);
+        float haloPad = 22.0f + ctx->dialPulse * 14.0f;
+        BYTE haloAlpha = (BYTE)std::clamp(18 + (ctx->hoverHitId == HIT_BIG_CIRCLE ? 14 : 0) + (int)(ctx->dialPulse * 48.0f), 0, 85);
         SolidBrush haloBr(GdiCol(activeRing, haloAlpha));
         g.FillEllipse(&haloBr, circleRc.X - haloPad * 0.5f, circleRc.Y - haloPad * 0.5f,
                       circleD + haloPad, circleD + haloPad);
 
-        // Dial face gradient + glass rim
         LinearGradientBrush dialGrad(
             PointF(circleRc.X, circleRc.Y),
             PointF(circleRc.X + circleD, circleRc.Y + circleD),
-            GdiCol(s.ballColor, 245),
-            Color(250,
-                  (BYTE)std::max(0, (int)GetRValue(s.ballColor) - 14),
-                  (BYTE)std::max(0, (int)GetGValue(s.ballColor) - 14),
-                  (BYTE)std::max(0, (int)GetBValue(s.ballColor) - 14))
+            GdiCol(s.ballColor, 248),
+            Color(252,
+                  (BYTE)std::max(0, (int)GetRValue(s.ballColor) - 12),
+                  (BYTE)std::max(0, (int)GetGValue(s.ballColor) - 12),
+                  (BYTE)std::max(0, (int)GetBValue(s.ballColor) - 12))
         );
         g.FillEllipse(&dialGrad, circleRc);
 
         if (s.ballGlassEffect) {
-            Pen rimPen(Color(55, 255, 255, 255), 1.4f);
+            Pen rimPen(Color(45, 255, 255, 255), 1.25f);
             g.DrawEllipse(&rimPen, circleRc.X + 1.0f, circleRc.Y + 1.0f, circleD - 2.0f, circleD - 2.0f);
         }
 
-        float ringW = 12.0f;
-        float inset = ringW * 0.5f + 6.0f;
+        float ringW = 14.0f;
+        float inset = ringW * 0.5f + 7.0f;
         RectF ringRc(circleRc.X + inset, circleRc.Y + inset, circleD - inset * 2.0f, circleD - inset * 2.0f);
 
-        Pen trackPen(Color(42, 255, 255, 255), ringW);
+        Pen trackPen(Color(36, 255, 255, 255), ringW);
         g.DrawEllipse(&trackPen, ringRc);
 
         if (ratio > 0.001) {
             float sweep = (float)(ratio * 360.0);
             if (s.ringStyle == RingStyle::Glow || s.ringStyle == RingStyle::Gradient) {
-                Pen glowPen(GdiCol(activeRing, 65), ringW * 1.9f);
+                Pen glowPen(GdiCol(activeRing, 60), ringW * 1.8f);
                 glowPen.SetStartCap(LineCapRound);
                 glowPen.SetEndCap(LineCapRound);
                 g.DrawArc(&glowPen, ringRc, -90.0f, sweep);
@@ -729,14 +760,13 @@ static void PaintMainWindow(MainWndContext* ctx, HDC hdc, const RECT& clientRc) 
                 gradPen.SetEndCap(LineCapRound);
                 g.DrawArc(&gradPen, ringRc, -90.0f, sweep);
             } else {
-                Pen ringPen(GdiCol(activeRing, 255), s.ringStyle == RingStyle::Thin ? 6.0f : ringW);
+                Pen ringPen(GdiCol(activeRing, 255), s.ringStyle == RingStyle::Thin ? 6.5f : ringW);
                 ringPen.SetStartCap(LineCapRound);
                 ringPen.SetEndCap(LineCapRound);
                 g.DrawArc(&ringPen, ringRc, -90.0f, sweep);
             }
         }
 
-        // Dial Text
         long long count = GetCurrentCount(*ctx->state);
         int pctInt = (int)std::round(ratio * 100.0);
         std::wstring countStr = FormatNumber(count);
@@ -756,46 +786,44 @@ static void PaintMainWindow(MainWndContext* ctx, HDC hdc, const RECT& clientRc) 
         g.DrawString(countStr.c_str(), -1, &bigCountFont,
                      RectF(circleRc.X + 20.0f, cy - 38.0f, circleD - 40.0f, 54.0f), &cFmt, &cTextBr);
         g.DrawString(pctStr.c_str(), -1, &pctFont,
-                     RectF(circleRc.X + 20.0f, cy + 20.0f, circleD - 40.0f, 26.0f), &cFmt, &cSubBr);
+                     RectF(circleRc.X + 20.0f, cy + 22.0f, circleD - 40.0f, 26.0f), &cFmt, &cSubBr);
 
         // Quick Step Pills
         const int steps[] = {1, 5, 10, 50, 100};
         const int hitIds[] = {HIT_STEP_1, HIT_STEP_5, HIT_STEP_10, HIT_STEP_50, HIT_STEP_100};
         float pillW = 60.0f, gap = 8.0f;
         float startX = (w - (5 * pillW + 4 * gap)) * 0.5f;
-        float stepY = 424.0f;
+        float stepY = 426.0f;
 
         for (int i = 0; i < 5; ++i) {
-            RectF prc(startX + i * (pillW + gap), stepY, pillW, 32.0f);
+            RectF prc(startX + i * (pillW + gap), stepY, pillW, 34.0f);
             bool active = (s.stepSize == steps[i]);
             bool hov = (ctx->hoverHitId == hitIds[i]);
             DrawPillButton(g, subBoldFont, prc, L"+" + std::to_wstring(steps[i]),
                            active ? accentCol : (hov ? pal.cardHover : pal.card),
                            active ? Color(255, 255, 255, 255) : pal.text,
-                           active ? Color(0, 0, 0, 0) : pal.border, 10.0f);
+                           Color(0, 0, 0, 0), 17.0f);
             AddHit(ctx, {(LONG)prc.X, (LONG)prc.Y, (LONG)(prc.X + prc.Width), (LONG)(prc.Y + prc.Height)}, hitIds[i]);
         }
 
-        // Action Buttons (-step / Reset Daily)
-        float btnY = 472.0f;
+        float btnY = 474.0f;
         if (isDaily) {
             RectF decRc((float)(w / 2 - 122), btnY, 114.0f, 36.0f);
             RectF rstRc((float)(w / 2 + 8), btnY, 114.0f, 36.0f);
             DrawPillButton(g, subBoldFont, decRc, L"-" + std::to_wstring(s.stepSize),
-                           ctx->hoverHitId == HIT_DEC_BTN ? pal.cardHover : pal.card, pal.text, pal.border, 10.0f);
+                           ctx->hoverHitId == HIT_DEC_BTN ? pal.cardHover : pal.card, pal.text, Color(0, 0, 0, 0), 18.0f);
             DrawPillButton(g, subBoldFont, rstRc, L"Reset Daily",
-                           ctx->hoverHitId == HIT_RESET_DAILY ? Color(45, 248, 113, 113) : pal.card,
-                           Color(255, 248, 113, 113), Color(55, 248, 113, 113), 10.0f);
+                           ctx->hoverHitId == HIT_RESET_DAILY ? Color(45, 255, 69, 58) : pal.card,
+                           Color(255, 255, 69, 58), Color(0, 0, 0, 0), 18.0f);
             AddHit(ctx, {(LONG)decRc.X, (LONG)decRc.Y, (LONG)(decRc.X + decRc.Width), (LONG)(decRc.Y + decRc.Height)}, HIT_DEC_BTN);
             AddHit(ctx, {(LONG)rstRc.X, (LONG)rstRc.Y, (LONG)(rstRc.X + rstRc.Width), (LONG)(rstRc.Y + rstRc.Height)}, HIT_RESET_DAILY);
         } else {
             RectF decRc((float)(w / 2 - 64), btnY, 128.0f, 36.0f);
             DrawPillButton(g, subBoldFont, decRc, L"-" + std::to_wstring(s.stepSize),
-                           ctx->hoverHitId == HIT_DEC_BTN ? pal.cardHover : pal.card, pal.text, pal.border, 10.0f);
+                           ctx->hoverHitId == HIT_DEC_BTN ? pal.cardHover : pal.card, pal.text, Color(0, 0, 0, 0), 18.0f);
             AddHit(ctx, {(LONG)decRc.X, (LONG)decRc.Y, (LONG)(decRc.X + decRc.Width), (LONG)(decRc.Y + decRc.Height)}, HIT_DEC_BTN);
         }
 
-        // Footer
         StringFormat hintFmt;
         hintFmt.SetAlignment(StringAlignmentCenter);
         SolidBrush mBr(pal.muted);
@@ -803,208 +831,232 @@ static void PaintMainWindow(MainWndContext* ctx, HDC hdc, const RECT& clientRc) 
         footer += s.gitSyncEnabled ? (L"Git: " + ctx->state->syncStatus) : L"Local .txt";
         g.DrawString(footer.c_str(), -1, &smallFont, RectF(16.0f, (float)(h - 32), (float)(w - 32), 20.0f), &hintFmt, &mBr);
     } else {
-        // --- SETTINGS VIEW ---
+        // --- iOS GROUPED SETTINGS VIEW ---
         SolidBrush tBr(pal.text);
         StringFormat lFmt;
         lFmt.SetAlignment(StringAlignmentNear);
         lFmt.SetLineAlignment(StringAlignmentCenter);
-        g.DrawString(L"Customize", -1, &titleFont, RectF(66.0f, 16.0f, 180.0f, 34.0f), &lFmt, &tBr);
+        g.DrawString(L"Settings", -1, &titleFont, RectF(66.0f, 16.0f, 180.0f, 34.0f), &lFmt, &tBr);
 
-        // Settings Sub-Tabs
-        const wchar_t* tabNames[] = {L"Looks", L"Behavior", L"Sounds", L"Goals & Sync"};
+        // Segmented Category Bar
+        const wchar_t* tabNames[] = {L"Looks", L"Behavior", L"Sounds", L"Sync"};
         const int tabIds[] = {HIT_STAB_LOOKS, HIT_STAB_BEHAVIOR, HIT_STAB_SOUNDS, HIT_STAB_STORAGE};
-        float tw = 96.0f, tgap = 8.0f;
-        float tx = (w - (4 * tw + 3 * tgap)) * 0.5f;
+        RectF tabBar(20.0f, 62.0f, (float)(w - 40), 34.0f);
+        FillRoundRect(g, tabBar, 12.0f, pal.card);
+        float tw = (tabBar.Width - 10.0f) / 4.0f;
         for (int i = 0; i < 4; ++i) {
-            RectF trc(tx + i * (tw + tgap), 62.0f, tw, 32.0f);
+            RectF trc(tabBar.X + 4.0f + i * (tw + 0.6f), tabBar.Y + 3.0f, tw, 28.0f);
             bool active = ((int)ctx->settingsTab == i);
-            bool hov = (ctx->hoverHitId == tabIds[i]);
             DrawPillButton(g, subBoldFont, trc, tabNames[i],
-                           active ? accentCol : (hov ? pal.cardHover : pal.card),
+                           active ? accentCol : Color(0, 0, 0, 0),
                            active ? Color(255, 255, 255, 255) : pal.muted,
-                           active ? Color(0, 0, 0, 0) : pal.border, 10.0f);
+                           Color(0, 0, 0, 0), 9.0f);
             AddHit(ctx, {(LONG)trc.X, (LONG)trc.Y, (LONG)(trc.X + trc.Width), (LONG)(trc.Y + trc.Height)}, tabIds[i]);
         }
 
-        // Scrollable Settings Body
-        const int viewTop = 106;
-        const int viewBottom = h - 14;
+        const int viewTop = 108;
+        const int viewBottom = h - 12;
         auto specs = GetSettingsForTab(ctx->settingsTab);
 
-        // Measure total content height
-        int contentH = 8;
-        for (const auto& sp : specs) {
-            if (sp.kind == RowKind::Section) contentH += 28;
-            else if (sp.kind == RowKind::Slider) contentH += 56;
-            else if (sp.kind == RowKind::GoalAdder) contentH += 76;
-            else if (sp.kind == RowKind::PathBox) contentH += 76;
-            else contentH += 46;
-        }
+        int contentH = 12;
+        for (const auto& sp : specs) contentH += GetRowHeight(sp);
         ctx->maxScrollY = std::max(0, contentH - (viewBottom - viewTop));
         ctx->scrollY = std::clamp(ctx->scrollY, 0, ctx->maxScrollY);
 
         Region clipReg(Rect(0, viewTop, w, viewBottom - viewTop));
         g.SetClip(&clipReg);
 
-        HideAllEditControls(ctx);
+        bool showedStep = false, showedPath = false, showedGoalAdder = false;
 
-        int curY = viewTop + 6 - ctx->scrollY;
+        int curY = viewTop + 4 - ctx->scrollY;
         const float cardX = 20.0f;
-        const float cardW = (float)(w - 44);
+        const float cardW = (float)(w - 40);
 
-        for (size_t i = 0; i < specs.size(); ++i) {
-            const auto& sp = specs[i];
-            int hitId = HIT_SETTINGS_ROW_BASE + sp.key;
-
-            if (sp.kind == RowKind::Section) {
-                if (curY + 28 >= viewTop && curY <= viewBottom) {
+        // Precompute grouped card blocks between Section headers
+        size_t idx = 0;
+        while (idx < specs.size()) {
+            if (specs[idx].kind == RowKind::Section) {
+                int rh = GetRowHeight(specs[idx]);
+                if (curY + rh >= viewTop && curY <= viewBottom) {
                     SolidBrush secBr(pal.muted);
                     Font secFont(&ff, 11.0f, FontStyleBold, UnitPixel);
-                    g.DrawString(sp.label.c_str(), -1, &secFont, RectF(cardX + 4.0f, (float)curY + 4.0f, cardW, 20.0f), &lFmt, &secBr);
+                    g.DrawString(specs[idx].label.c_str(), -1, &secFont,
+                                 RectF(cardX + 12.0f, (float)curY + 8.0f, cardW - 24.0f, 20.0f), &lFmt, &secBr);
                 }
-                curY += 28;
+                curY += rh;
+                idx++;
                 continue;
             }
 
-            int rowH = 40;
-            if (sp.kind == RowKind::Slider) rowH = 50;
-            else if (sp.kind == RowKind::GoalAdder || sp.kind == RowKind::PathBox) rowH = 70;
+            // Collect contiguous non-section rows into one grouped iOS card
+            size_t endIdx = idx;
+            int groupH = 0;
+            while (endIdx < specs.size() && specs[endIdx].kind != RowKind::Section) {
+                groupH += GetRowHeight(specs[endIdx]);
+                endIdx++;
+            }
 
-            bool visible = (curY + rowH >= viewTop && curY <= viewBottom);
+            if (curY + groupH >= viewTop && curY <= viewBottom) {
+                FillRoundRect(g, RectF(cardX, (float)curY, cardW, (float)groupH), 14.0f, pal.card);
+            }
 
-            if (visible) {
-                RectF cardRc(cardX, (float)curY, cardW, (float)rowH);
-                bool rowHover = (ctx->hoverHitId == hitId);
-                FillRoundRect(g, cardRc, 12.0f, rowHover ? pal.cardHover : pal.card, pal.border);
+            int rowY = curY;
+            for (size_t j = idx; j < endIdx; ++j) {
+                const auto& sp = specs[j];
+                int rowH = GetRowHeight(sp);
+                int hitId = HIT_SETTINGS_ROW_BASE + sp.key;
+                bool visible = (rowY + rowH >= viewTop && rowY <= viewBottom);
 
-                if (sp.kind == RowKind::Toggle) {
-                    g.DrawString(sp.label.c_str(), -1, &bodyFont,
-                                 RectF(cardX + 14.0f, (float)curY, cardW - 76.0f, (float)rowH), &lFmt, &tBr);
-                    bool on = GetToggleValue(s, sp.key);
-                    DrawToggleSwitch(g, cardX + cardW - 54.0f, (float)curY + 9.0f, on, accentCol, pal.track);
-                    if (curY >= viewTop && curY + rowH <= viewBottom) {
-                        AddHit(ctx, {(LONG)cardRc.X, (LONG)cardRc.Y, (LONG)(cardRc.X + cardRc.Width), (LONG)(cardRc.Y + cardRc.Height)}, hitId);
+                if (visible) {
+                    // Subtle hover highlight inside card
+                    if (ctx->hoverHitId == hitId && sp.kind != RowKind::PathBox && sp.kind != RowKind::GoalAdder) {
+                        FillRoundRect(g, RectF(cardX + 2.0f, (float)rowY + 2.0f, cardW - 4.0f, (float)rowH - 4.0f), 10.0f, pal.cardHover);
                     }
-                } else if (sp.kind == RowKind::Color) {
-                    g.DrawString(sp.label.c_str(), -1, &bodyFont,
-                                 RectF(cardX + 14.0f, (float)curY, cardW - 140.0f, (float)rowH), &lFmt, &tBr);
-                    COLORREF* cPtr = GetColorPtr(ctx->state->settings, sp.key);
-                    COLORREF colVal = cPtr ? *cPtr : RGB(255, 255, 255);
 
-                    StringFormat rFmt;
-                    rFmt.SetAlignment(StringAlignmentFar);
-                    rFmt.SetLineAlignment(StringAlignmentCenter);
-                    SolidBrush mBr(pal.muted);
-                    g.DrawString(FormatColorHex(colVal).c_str(), -1, &smallFont,
-                                 RectF(cardX + cardW - 126.0f, (float)curY, 76.0f, (float)rowH), &rFmt, &mBr);
-
-                    SolidBrush swBr(GdiCol(colVal));
-                    Pen swBorder(pal.border, 1.5f);
-                    g.FillEllipse(&swBr, cardX + cardW - 38.0f, (float)curY + 9.0f, 22.0f, 22.0f);
-                    g.DrawEllipse(&swBorder, cardX + cardW - 38.0f, (float)curY + 9.0f, 22.0f, 22.0f);
-                    if (curY >= viewTop && curY + rowH <= viewBottom) {
-                        AddHit(ctx, {(LONG)cardRc.X, (LONG)cardRc.Y, (LONG)(cardRc.X + cardRc.Width), (LONG)(cardRc.Y + cardRc.Height)}, hitId);
+                    // Hairline divider between rows
+                    if (j + 1 < endIdx) {
+                        Pen hair(pal.hairline, 1.0f);
+                        g.DrawLine(&hair, cardX + 16.0f, (float)(rowY + rowH), cardX + cardW - 16.0f, (float)(rowY + rowH));
                     }
-                } else if (sp.kind == RowKind::Choice) {
-                    g.DrawString(sp.label.c_str(), -1, &bodyFont,
-                                 RectF(cardX + 14.0f, (float)curY, cardW - 165.0f, (float)rowH), &lFmt, &tBr);
-                    RectF pillRc(cardX + cardW - 148.0f, (float)curY + 7.0f, 136.0f, 26.0f);
-                    DrawPillButton(g, smallFont, pillRc, GetChoiceLabel(s, sp.key) + L" \x25BE",
-                                   pal.track, pal.text, pal.border, 8.0f);
-                    if (curY >= viewTop && curY + rowH <= viewBottom) {
-                        AddHit(ctx, {(LONG)cardRc.X, (LONG)cardRc.Y, (LONG)(cardRc.X + cardRc.Width), (LONG)(cardRc.Y + cardRc.Height)}, hitId);
-                    }
-                } else if (sp.kind == RowKind::Slider) {
-                    int val = GetSliderValue(s, sp.key);
-                    g.DrawString(sp.label.c_str(), -1, &bodyFont,
-                                 RectF(cardX + 14.0f, (float)curY + 4.0f, cardW - 100.0f, 22.0f), &lFmt, &tBr);
 
-                    RectF badgeRc(cardX + cardW - 78.0f, (float)curY + 5.0f, 64.0f, 20.0f);
-                    DrawPillButton(g, smallFont, badgeRc, FormatSliderBadge(sp.key, val),
-                                   pal.track, accentCol, Color(0, 0, 0, 0), 7.0f);
+                    if (sp.kind == RowKind::Toggle) {
+                        g.DrawString(sp.label.c_str(), -1, &bodyFont,
+                                     RectF(cardX + 16.0f, (float)rowY, cardW - 80.0f, (float)rowH), &lFmt, &tBr);
+                        bool on = GetToggleValue(s, sp.key);
+                        DrawToggleSwitch(g, cardX + cardW - 60.0f, (float)rowY + (rowH - 24.0f) * 0.5f, on, pal.iosGreen, pal.track);
+                        if (rowY >= viewTop && rowY + rowH <= viewBottom) {
+                            AddHit(ctx, {(LONG)cardX, (LONG)rowY, (LONG)(cardX + cardW), (LONG)(rowY + rowH)}, hitId);
+                        }
+                    } else if (sp.kind == RowKind::Color) {
+                        g.DrawString(sp.label.c_str(), -1, &bodyFont,
+                                     RectF(cardX + 16.0f, (float)rowY, cardW - 140.0f, (float)rowH), &lFmt, &tBr);
+                        COLORREF* cPtr = GetColorPtr(ctx->state->settings, sp.key);
+                        COLORREF colVal = cPtr ? *cPtr : RGB(255, 255, 255);
 
-                    float trX = cardX + 14.0f, trY = (float)curY + 33.0f, trW = cardW - 28.0f, trH = 6.0f;
-                    FillRoundRect(g, RectF(trX, trY, trW, trH), 3.0f, pal.track);
-                    float frac = (float)(val - sp.minVal) / (float)std::max(1, sp.maxVal - sp.minVal);
-                    frac = std::clamp(frac, 0.0f, 1.0f);
-                    float fillW = std::max(6.0f, trW * frac);
-                    FillRoundRect(g, RectF(trX, trY, fillW, trH), 3.0f, accentCol);
+                        StringFormat rFmt;
+                        rFmt.SetAlignment(StringAlignmentFar);
+                        rFmt.SetLineAlignment(StringAlignmentCenter);
+                        SolidBrush mBr(pal.muted);
+                        g.DrawString(FormatColorHex(colVal).c_str(), -1, &smallFont,
+                                     RectF(cardX + cardW - 130.0f, (float)rowY, 74.0f, (float)rowH), &rFmt, &mBr);
 
-                    float thumbX = trX + trW * frac - 7.0f;
-                    SolidBrush thumbBr(Color(255, 255, 255, 255));
-                    Pen thumbPen(accentCol, 2.0f);
-                    g.FillEllipse(&thumbBr, thumbX, trY - 4.0f, 14.0f, 14.0f);
-                    g.DrawEllipse(&thumbPen, thumbX, trY - 4.0f, 14.0f, 14.0f);
+                        SolidBrush swBr(GdiCol(colVal));
+                        Pen swBorder(pal.border, 1.5f);
+                        float cy = rowY + (rowH - 24.0f) * 0.5f;
+                        g.FillEllipse(&swBr, cardX + cardW - 42.0f, cy, 24.0f, 24.0f);
+                        g.DrawEllipse(&swBorder, cardX + cardW - 42.0f, cy, 24.0f, 24.0f);
+                        if (rowY >= viewTop && rowY + rowH <= viewBottom) {
+                            AddHit(ctx, {(LONG)cardX, (LONG)rowY, (LONG)(cardX + cardW), (LONG)(rowY + rowH)}, hitId);
+                        }
+                    } else if (sp.kind == RowKind::Choice) {
+                        g.DrawString(sp.label.c_str(), -1, &bodyFont,
+                                     RectF(cardX + 16.0f, (float)rowY, cardW - 168.0f, (float)rowH), &lFmt, &tBr);
+                        RectF pillRc(cardX + cardW - 154.0f, (float)rowY + 9.0f, 138.0f, 28.0f);
+                        DrawPillButton(g, smallFont, pillRc, GetChoiceLabel(s, sp.key) + L" \x203A",
+                                       pal.track, pal.text, Color(0, 0, 0, 0), 8.0f);
+                        if (rowY >= viewTop && rowY + rowH <= viewBottom) {
+                            AddHit(ctx, {(LONG)cardX, (LONG)rowY, (LONG)(cardX + cardW), (LONG)(rowY + rowH)}, hitId);
+                        }
+                    } else if (sp.kind == RowKind::Slider) {
+                        int val = GetSliderValue(s, sp.key);
+                        g.DrawString(sp.label.c_str(), -1, &bodyFont,
+                                     RectF(cardX + 16.0f, (float)rowY + 6.0f, cardW - 104.0f, 22.0f), &lFmt, &tBr);
 
-                    if (curY >= viewTop && curY + rowH <= viewBottom) {
-                        RECT trRect = {(LONG)trX, (LONG)(curY + 22), (LONG)(trX + trW), (LONG)(curY + 48)};
-                        AddHit(ctx, trRect, hitId, 0, trRect);
-                    }
-                } else if (sp.kind == RowKind::ButtonPair) {
-                    g.DrawString(sp.label.c_str(), -1, &bodyFont,
-                                 RectF(cardX + 14.0f, (float)curY, cardW - 180.0f, (float)rowH), &lFmt, &tBr);
-                    std::wstring b1 = L"Choose...", b2 = L"Clear";
-                    if (sp.key == SK_DEL_RESET_GOAL) { b1 = L"Delete Goal"; b2 = L"Reset Daily"; }
-                    else if (sp.key == SK_SYNC_NOW) { b1 = ctx->state->isSyncing ? L"Syncing..." : L"Sync Now"; b2 = ctx->state->syncStatus; }
+                        RectF badgeRc(cardX + cardW - 82.0f, (float)rowY + 7.0f, 66.0f, 22.0f);
+                        DrawPillButton(g, smallFont, badgeRc, FormatSliderBadge(sp.key, val),
+                                       pal.track, accentCol, Color(0, 0, 0, 0), 8.0f);
 
-                    RectF r1(cardX + cardW - 172.0f, (float)curY + 7.0f, 82.0f, 26.0f);
-                    RectF r2(cardX + cardW - 84.0f, (float)curY + 7.0f, 72.0f, 26.0f);
-                    DrawPillButton(g, smallFont, r1, b1, pal.track, pal.text, pal.border, 8.0f);
-                    DrawPillButton(g, smallFont, r2, b2, pal.track,
-                                   sp.key == SK_DEL_RESET_GOAL ? Color(255, 248, 113, 113) : pal.muted,
-                                   pal.border, 8.0f);
-                    if (curY >= viewTop && curY + rowH <= viewBottom) {
-                        AddHit(ctx, {(LONG)r1.X, (LONG)r1.Y, (LONG)(r1.X + r1.Width), (LONG)(r1.Y + r1.Height)}, hitId, 0);
-                        if (sp.key != SK_SYNC_NOW) {
-                            AddHit(ctx, {(LONG)r2.X, (LONG)r2.Y, (LONG)(r2.X + r2.Width), (LONG)(r2.Y + r2.Height)}, hitId, 1);
+                        float trX = cardX + 16.0f, trY = (float)rowY + 38.0f, trW = cardW - 32.0f, trH = 5.0f;
+                        FillRoundRect(g, RectF(trX, trY, trW, trH), 2.5f, pal.track);
+                        float frac = (float)(val - sp.minVal) / (float)std::max(1, sp.maxVal - sp.minVal);
+                        frac = std::clamp(frac, 0.0f, 1.0f);
+                        FillRoundRect(g, RectF(trX, trY, std::max(5.0f, trW * frac), trH), 2.5f, accentCol);
+
+                        float thumbX = trX + trW * frac - 8.0f;
+                        SolidBrush shBr(Color(45, 0, 0, 0));
+                        g.FillEllipse(&shBr, thumbX, trY - 4.5f, 16.0f, 16.0f);
+                        SolidBrush thumbBr(Color(255, 255, 255, 255));
+                        g.FillEllipse(&thumbBr, thumbX, trY - 5.5f, 16.0f, 16.0f);
+
+                        if (rowY >= viewTop && rowY + rowH <= viewBottom) {
+                            RECT trRect = {(LONG)trX, (LONG)(rowY + 26), (LONG)(trX + trW), (LONG)(rowY + 54)};
+                            AddHit(ctx, trRect, hitId, 0, trRect);
+                        }
+                    } else if (sp.kind == RowKind::ButtonPair) {
+                        g.DrawString(sp.label.c_str(), -1, &bodyFont,
+                                     RectF(cardX + 16.0f, (float)rowY, cardW - 186.0f, (float)rowH), &lFmt, &tBr);
+                        std::wstring b1 = L"Choose...", b2 = L"Clear";
+                        if (sp.key == SK_DEL_RESET_GOAL) { b1 = L"Delete Goal"; b2 = L"Reset Daily"; }
+                        else if (sp.key == SK_SYNC_NOW) { b1 = ctx->state->isSyncing ? L"Syncing..." : L"Sync Now"; b2 = ctx->state->syncStatus; }
+
+                        RectF r1(cardX + cardW - 178.0f, (float)rowY + 9.0f, 84.0f, 28.0f);
+                        RectF r2(cardX + cardW - 88.0f, (float)rowY + 9.0f, 72.0f, 28.0f);
+                        DrawPillButton(g, smallFont, r1, b1,
+                                       sp.key == SK_SYNC_NOW ? accentCol : pal.track,
+                                       sp.key == SK_SYNC_NOW ? Color(255, 255, 255, 255) : pal.text, Color(0, 0, 0, 0), 8.0f);
+                        DrawPillButton(g, smallFont, r2, b2, pal.track,
+                                       sp.key == SK_DEL_RESET_GOAL ? Color(255, 255, 69, 58) : pal.muted, Color(0, 0, 0, 0), 8.0f);
+                        if (rowY >= viewTop && rowY + rowH <= viewBottom) {
+                            AddHit(ctx, {(LONG)r1.X, (LONG)r1.Y, (LONG)(r1.X + r1.Width), (LONG)(r1.Y + r1.Height)}, hitId, 0);
+                            if (sp.key != SK_SYNC_NOW) {
+                                AddHit(ctx, {(LONG)r2.X, (LONG)r2.Y, (LONG)(r2.X + r2.Width), (LONG)(r2.Y + r2.Height)}, hitId, 1);
+                            }
+                        }
+                    } else if (sp.kind == RowKind::StepInput) {
+                        g.DrawString(sp.label.c_str(), -1, &bodyFont,
+                                     RectF(cardX + 16.0f, (float)rowY, 160.0f, (float)rowH), &lFmt, &tBr);
+                        FillRoundRect(g, RectF(cardX + cardW - 172.0f, (float)rowY + 9.0f, 78.0f, 28.0f), 8.0f, pal.track);
+                        RectF appRc(cardX + cardW - 88.0f, (float)rowY + 9.0f, 72.0f, 28.0f);
+                        DrawPillButton(g, smallFont, appRc, L"Apply", accentCol, Color(255, 255, 255, 255), Color(0, 0, 0, 0), 8.0f);
+                        if (rowY >= viewTop + 4 && rowY + rowH <= viewBottom - 4) {
+                            PositionEditIfChanged(ctx->hwnd, ctx->editStep, (int)(cardX + cardW - 166), rowY + 14, 66, 18);
+                            showedStep = true;
+                            AddHit(ctx, {(LONG)appRc.X, (LONG)appRc.Y, (LONG)(appRc.X + appRc.Width), (LONG)(appRc.Y + appRc.Height)}, hitId, 0);
+                        }
+                    } else if (sp.kind == RowKind::PathBox) {
+                        g.DrawString(sp.label.c_str(), -1, &bodyFont,
+                                     RectF(cardX + 16.0f, (float)rowY + 6.0f, 200.0f, 22.0f), &lFmt, &tBr);
+                        FillRoundRect(g, RectF(cardX + 16.0f, (float)rowY + 36.0f, cardW - 172.0f, 30.0f), 8.0f, pal.track);
+                        RectF b1(cardX + cardW - 148.0f, (float)rowY + 36.0f, 66.0f, 30.0f);
+                        RectF b2(cardX + cardW - 76.0f, (float)rowY + 36.0f, 60.0f, 30.0f);
+                        DrawPillButton(g, smallFont, b1, L"Browse", pal.track, pal.text, Color(0, 0, 0, 0), 8.0f);
+                        DrawPillButton(g, smallFont, b2, L"Open", pal.track, pal.text, Color(0, 0, 0, 0), 8.0f);
+                        if (rowY >= viewTop && rowY + rowH <= viewBottom) {
+                            PositionEditIfChanged(ctx->hwnd, ctx->editGoalsPath, (int)cardX + 24, rowY + 42, (int)cardW - 188, 18);
+                            showedPath = true;
+                            AddHit(ctx, {(LONG)b1.X, (LONG)b1.Y, (LONG)(b1.X + b1.Width), (LONG)(b1.Y + b1.Height)}, hitId, 0);
+                            AddHit(ctx, {(LONG)b2.X, (LONG)b2.Y, (LONG)(b2.X + b2.Width), (LONG)(b2.Y + b2.Height)}, hitId, 1);
+                        }
+                    } else if (sp.kind == RowKind::GoalAdder) {
+                        g.DrawString(sp.label.c_str(), -1, &bodyFont,
+                                     RectF(cardX + 16.0f, (float)rowY + 6.0f, 240.0f, 22.0f), &lFmt, &tBr);
+                        FillRoundRect(g, RectF(cardX + 16.0f, (float)rowY + 36.0f, 166.0f, 30.0f), 8.0f, pal.track);
+                        FillRoundRect(g, RectF(cardX + 190.0f, (float)rowY + 36.0f, cardW - 284.0f, 30.0f), 8.0f, pal.track);
+                        RectF addRc(cardX + cardW - 86.0f, (float)rowY + 36.0f, 70.0f, 30.0f);
+                        DrawPillButton(g, smallFont, addRc, L"+ Add", accentCol, Color(255, 255, 255, 255), Color(0, 0, 0, 0), 8.0f);
+                        if (rowY >= viewTop && rowY + rowH <= viewBottom) {
+                            PositionEditIfChanged(ctx->hwnd, ctx->editGoalName, (int)cardX + 24, rowY + 42, 150, 18);
+                            PositionEditIfChanged(ctx->hwnd, ctx->editGoalTarget, (int)cardX + 198, rowY + 42, (int)cardW - 300, 18);
+                            showedGoalAdder = true;
+                            AddHit(ctx, {(LONG)addRc.X, (LONG)addRc.Y, (LONG)(addRc.X + addRc.Width), (LONG)(addRc.Y + addRc.Height)}, hitId, 0);
                         }
                     }
-                } else if (sp.kind == RowKind::StepInput) {
-                    g.DrawString(sp.label.c_str(), -1, &bodyFont,
-                                 RectF(cardX + 14.0f, (float)curY, 160.0f, (float)rowH), &lFmt, &tBr);
-                    RectF appRc(cardX + cardW - 84.0f, (float)curY + 7.0f, 72.0f, 26.0f);
-                    DrawPillButton(g, smallFont, appRc, L"Apply", accentCol, Color(255, 255, 255, 255), Color(0, 0, 0, 0), 8.0f);
-                    if (curY >= viewTop && curY + rowH <= viewBottom) {
-                        MoveWindow(ctx->editStep, (int)(cardX + cardW - 168), curY + 9, 76, 22, TRUE);
-                        ShowWindow(ctx->editStep, SW_SHOW);
-                        AddHit(ctx, {(LONG)appRc.X, (LONG)appRc.Y, (LONG)(appRc.X + appRc.Width), (LONG)(appRc.Y + appRc.Height)}, hitId, 0);
-                    }
-                } else if (sp.kind == RowKind::PathBox) {
-                    g.DrawString(sp.label.c_str(), -1, &bodyFont,
-                                 RectF(cardX + 14.0f, (float)curY + 4.0f, 200.0f, 22.0f), &lFmt, &tBr);
-                    RectF b1(cardX + cardW - 144.0f, (float)curY + 34.0f, 64.0f, 26.0f);
-                    RectF b2(cardX + cardW - 74.0f, (float)curY + 34.0f, 62.0f, 26.0f);
-                    DrawPillButton(g, smallFont, b1, L"Browse", pal.track, pal.text, pal.border, 8.0f);
-                    DrawPillButton(g, smallFont, b2, L"Open", pal.track, pal.text, pal.border, 8.0f);
-                    if (curY >= viewTop && curY + rowH <= viewBottom) {
-                        MoveWindow(ctx->editGoalsPath, (int)cardX + 14, curY + 35, (int)cardW - 166, 24, TRUE);
-                        ShowWindow(ctx->editGoalsPath, SW_SHOW);
-                        AddHit(ctx, {(LONG)b1.X, (LONG)b1.Y, (LONG)(b1.X + b1.Width), (LONG)(b1.Y + b1.Height)}, hitId, 0);
-                        AddHit(ctx, {(LONG)b2.X, (LONG)b2.Y, (LONG)(b2.X + b2.Width), (LONG)(b2.Y + b2.Height)}, hitId, 1);
-                    }
-                } else if (sp.kind == RowKind::GoalAdder) {
-                    g.DrawString(sp.label.c_str(), -1, &bodyFont,
-                                 RectF(cardX + 14.0f, (float)curY + 4.0f, 240.0f, 22.0f), &lFmt, &tBr);
-                    RectF addRc(cardX + cardW - 84.0f, (float)curY + 34.0f, 72.0f, 26.0f);
-                    DrawPillButton(g, smallFont, addRc, L"+ Add", accentCol, Color(255, 255, 255, 255), Color(0, 0, 0, 0), 8.0f);
-                    if (curY >= viewTop && curY + rowH <= viewBottom) {
-                        MoveWindow(ctx->editGoalName, (int)cardX + 14, curY + 35, 160, 24, TRUE);
-                        MoveWindow(ctx->editGoalTarget, (int)cardX + 182, curY + 35, (int)cardW - 274, 24, TRUE);
-                        ShowWindow(ctx->editGoalName, SW_SHOW);
-                        ShowWindow(ctx->editGoalTarget, SW_SHOW);
-                        AddHit(ctx, {(LONG)addRc.X, (LONG)addRc.Y, (LONG)(addRc.X + addRc.Width), (LONG)(addRc.Y + addRc.Height)}, hitId, 0);
-                    }
                 }
+                rowY += rowH;
             }
-            curY += rowH + 6;
+            curY += groupH + 6;
+            idx = endIdx;
         }
 
-        // Subtle scrollbar indicator
+        if (!showedStep) HideEdit(ctx->editStep);
+        if (!showedPath) HideEdit(ctx->editGoalsPath);
+        if (!showedGoalAdder) { HideEdit(ctx->editGoalName); HideEdit(ctx->editGoalTarget); }
+
         if (ctx->maxScrollY > 0) {
             float trackH = (float)(viewBottom - viewTop);
             float thumbH = std::max(28.0f, trackH * (trackH / (trackH + ctx->maxScrollY)));
             float thumbY = viewTop + (trackH - thumbH) * ((float)ctx->scrollY / ctx->maxScrollY);
-            FillRoundRect(g, RectF((float)(w - 8), thumbY, 4.0f, thumbH), 2.0f, pal.muted);
+            FillRoundRect(g, RectF((float)(w - 7), thumbY, 3.5f, thumbH), 1.75f, pal.muted);
         }
         g.ResetClip();
     }
@@ -1061,7 +1113,6 @@ static void UpdateSliderFromMouseX(MainWndContext* ctx, int key, const RECT& tra
 static void HandleSettingsClick(MainWndContext* ctx, int key, int subAction, const RECT& track, POINT pt) {
     auto& s = ctx->state->settings;
 
-    // Check if slider
     if (track.right > track.left) {
         ctx->draggingSliderKey = key;
         ctx->draggingSliderTrack = track;
@@ -1085,23 +1136,15 @@ static void HandleSettingsClick(MainWndContext* ctx, int key, int subAction, con
         }
         case SK_RING_STYLE:
             s.ringStyle = (RingStyle)(((int)s.ringStyle + 1) % 5);
-            SaveConfig(*ctx->state);
-            if (ctx->ballHwndPtr && *ctx->ballHwndPtr) UpdateFloatingBall(*ctx->ballHwndPtr);
-            InvalidateRect(ctx->hwnd, nullptr, FALSE);
             break;
         case SK_TEXT_LAYOUT:
             s.textLayout = (TextLayout)(((int)s.textLayout + 1) % 5);
-            SaveConfig(*ctx->state);
-            if (ctx->ballHwndPtr && *ctx->ballHwndPtr) UpdateFloatingBall(*ctx->ballHwndPtr);
-            InvalidateRect(ctx->hwnd, nullptr, FALSE);
             break;
         case SK_THEME:
             s.theme = (ThemeMode)(((int)s.theme + 1) % 4);
             ApplyWindowSettings(ctx);
-            SaveConfig(*ctx->state);
-            InvalidateRect(ctx->hwnd, nullptr, FALSE);
             break;
-        case SK_HOTKEY_COMBO: {
+        case SK_HOTKEY_COMBO:
             if (s.hotkeyVk == VK_SPACE && s.hotkeyModifiers == (MOD_CONTROL | MOD_ALT)) {
                 s.hotkeyModifiers = MOD_CONTROL | MOD_SHIFT; s.hotkeyVk = VK_SPACE;
             } else if (s.hotkeyVk == VK_SPACE) {
@@ -1113,18 +1156,12 @@ static void HandleSettingsClick(MainWndContext* ctx, int key, int subAction, con
             } else {
                 s.hotkeyModifiers = MOD_CONTROL | MOD_ALT; s.hotkeyVk = VK_SPACE;
             }
-            SaveConfig(*ctx->state);
             PostMessageW(ctx->hwnd, WM_APP_RELOAD_HOTKEY, 0, 0);
-            InvalidateRect(ctx->hwnd, nullptr, FALSE);
             break;
-        }
         case SK_TAP_SOUND:
             s.tapSound = (SoundMode)(((int)s.tapSound + 1) % 6);
-            SaveConfig(*ctx->state);
-            InvalidateRect(ctx->hwnd, nullptr, FALSE);
             break;
 
-        // Toggles
         case SK_GLASS_EFFECT: s.ballGlassEffect = !s.ballGlassEffect; break;
         case SK_BALL_SHADOW: s.ballShadow = !s.ballShadow; break;
         case SK_INACTIVITY_FADE: s.inactivityFade = !s.inactivityFade; break;
@@ -1146,7 +1183,6 @@ static void HandleSettingsClick(MainWndContext* ctx, int key, int subAction, con
         case SK_GIT_SYNC: s.gitSyncEnabled = !s.gitSyncEnabled; break;
         case SK_LIVE_WATCH: s.liveWatchEnabled = !s.liveWatchEnabled; break;
 
-        // Button Pairs & Actions
         case SK_BG_IMAGE:
             if (subAction == 0) {
                 std::wstring p = PickFile(ctx->hwnd, L"Images (*.png;*.jpg;*.jpeg;*.bmp)\0*.png;*.jpg;*.jpeg;*.bmp\0All Files\0*.*\0");
@@ -1174,9 +1210,7 @@ static void HandleSettingsClick(MainWndContext* ctx, int key, int subAction, con
         case SK_STEP_INPUT: {
             BOOL ok = FALSE;
             UINT v = GetDlgItemInt(ctx->hwnd, IDC_EDIT_CUSTOM_STEP, &ok, FALSE);
-            if (ok && v >= 1 && v <= 100000) {
-                s.stepSize = (int)v;
-            }
+            if (ok && v >= 1 && v <= 100000) s.stepSize = (int)v;
             break;
         }
         case SK_GOALS_PATH:
@@ -1258,13 +1292,13 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             ctx->uiFont = CreateFontW(-13, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                                       DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                                       CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
-            ctx->darkEditBrush = CreateSolidBrush(RGB(34, 39, 54));
-            ctx->lightEditBrush = CreateSolidBrush(RGB(248, 250, 254));
+            ctx->darkEditBrush = CreateSolidBrush(RGB(46, 49, 60));
+            ctx->lightEditBrush = CreateSolidBrush(RGB(229, 229, 234));
 
             HINSTANCE hInst = cs->hInstance;
             auto makeEdit = [&](DWORD extraStyle, const wchar_t* text, int id) {
-                HWND h = CreateWindowExW(0, L"EDIT", text, WS_CHILD | WS_BORDER | ES_AUTOHSCROLL | extraStyle,
-                                         0, 0, 100, 24, hwnd, (HMENU)(INT_PTR)id, hInst, nullptr);
+                HWND h = CreateWindowExW(0, L"EDIT", text, WS_CHILD | ES_AUTOHSCROLL | extraStyle,
+                                         0, 0, 100, 18, hwnd, (HMENU)(INT_PTR)id, hInst, nullptr);
                 SendMessageW(h, WM_SETFONT, (WPARAM)ctx->uiFont, TRUE);
                 return h;
             };
@@ -1340,7 +1374,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_MOUSELEAVE:
             if (ctx && ctx->hoverHitId != HIT_NONE) {
                 ctx->hoverHitId = HIT_NONE;
-                InvalidateRect(hwnd, nullptr, FALSE);
+                InvalidateRect(ctx->hwnd, nullptr, FALSE);
             }
             return 0;
 
@@ -1354,6 +1388,7 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
         case WM_LBUTTONDOWN: {
             if (!ctx) break;
+            SetFocus(hwnd);
             POINT pt = {LOWORD(lParam), HIWORD(lParam)};
             for (const auto& hz : ctx->hitZones) {
                 if (PtInRect(&hz.rc, pt)) {
@@ -1570,7 +1605,7 @@ HWND CreateMainAppWindow(HINSTANCE hInst, AppState* state, HWND* outBallHwnd) {
     ctx->lastPullTick = GetTickCount64();
 
     DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
-    RECT rc = {0, 0, 456, 610};
+    RECT rc = {0, 0, 456, 616};
     AdjustWindowRect(&rc, style, FALSE);
     int winW = rc.right - rc.left;
     int winH = rc.bottom - rc.top;

@@ -9,12 +9,17 @@ std::wstring FindGitRepoRoot(const std::wstring& filePath) {
     if (filePath.empty()) return L"";
     wchar_t dir[MAX_PATH] = {};
     wcsncpy_s(dir, filePath.c_str(), MAX_PATH - 1);
-    PathRemoveFileSpecW(dir);
+
+    DWORD pathAttrs = GetFileAttributesW(dir);
+    if (pathAttrs == INVALID_FILE_ATTRIBUTES || !(pathAttrs & FILE_ATTRIBUTE_DIRECTORY)) {
+        PathRemoveFileSpecW(dir);
+    }
 
     while (dir[0] != 0) {
         std::wstring gitDir = std::wstring(dir) + L"\\.git";
         DWORD attrs = GetFileAttributesW(gitDir.c_str());
-        if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY)) {
+        // A worktree or submodule stores its .git metadata as a file, not a directory.
+        if (attrs != INVALID_FILE_ATTRIBUTES) {
             return std::wstring(dir);
         }
         if (!PathRemoveFileSpecW(dir)) break;

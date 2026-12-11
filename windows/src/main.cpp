@@ -37,9 +37,22 @@ static bool IsForegroundWindowFullscreen(HWND ballHwnd, HWND mainHwnd) {
     if (!fg || fg == ballHwnd || fg == mainHwnd) return false;
     if (IsIconic(fg)) return false;
 
+    // Never treat any window of our own process (e.g., dialogs, menus) as fullscreen
+    DWORD fgPid = 0;
+    GetWindowThreadProcessId(fg, &fgPid);
+    if (fgPid == GetCurrentProcessId()) return false;
+
     wchar_t cls[64] = {};
     GetClassNameW(fg, cls, 64);
-    if (wcscmp(cls, L"Progman") == 0 || wcscmp(cls, L"WorkerW") == 0 || wcscmp(cls, L"Shell_TrayWnd") == 0) {
+    if (wcscmp(cls, L"Progman") == 0 || wcscmp(cls, L"WorkerW") == 0 ||
+        wcscmp(cls, L"Shell_TrayWnd") == 0 || wcscmp(cls, L"Shell_SecondaryTrayWnd") == 0) {
+        return false;
+    }
+
+    // Normal maximized windows have WS_CAPTION and leave the taskbar visible;
+    // true borderless/F11 fullscreen windows do not have WS_CAPTION.
+    LONG style = GetWindowLongW(fg, GWL_STYLE);
+    if ((style & WS_CAPTION) == WS_CAPTION) {
         return false;
     }
 
@@ -120,6 +133,21 @@ static LRESULT CALLBACK AppSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
                 ShowTrayMenu(rt);
             }
             return 0;
+
+        case WM_SIZE:
+            if (wParam == SIZE_MINIMIZED && rt->state.settings.ballVisible &&
+                rt->state.settings.ballAlwaysOnTop && !rt->hiddenByFullscreen) {
+                SetWindowPos(rt->ballHwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
+            break;
+
+        case WM_ACTIVATEAPP:
+            if (rt->state.settings.ballVisible && rt->state.settings.ballAlwaysOnTop && !rt->hiddenByFullscreen) {
+                SetWindowPos(rt->ballHwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
+            break;
 
         case WM_TIMER:
             if (wParam == IDT_FULLSCREEN_TIMER) {
