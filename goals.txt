@@ -1,5 +1,5 @@
 # Tally Counter Goals
 // Format: <Goal Name> : <Goal Count>/<Goal>
 Main - K : 257/260000
-Main M : 135/520000
+Main M : 147/520000
 Long Term - N : 93201/400000
